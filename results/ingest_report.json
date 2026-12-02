@@ -1,0 +1,40 @@
+{
+  "files": {
+    "zeros100k": {
+      "name": "zeros_first_100000.txt",
+      "bytes": 1800000,
+      "sha256": "3436c916a7878261ac183fd7b9448c9a4736b8bbccf1356874a6ce1788541632"
+    },
+    "zeros100hp": {
+      "name": "zeros_first_100_high_precision.txt",
+      "bytes": 105979,
+      "sha256": "0439d90a4c025d1ab3ed25f2241f27afeb6d01e651d95672267783b859ee170f"
+    },
+    "block1e12": {
+      "name": "zeros_block_1e12.txt",
+      "bytes": 180287,
+      "sha256": "75a1f1a978d5e3eddd16518f661d41a95a40b33782389ba02ec4ed0ce0764807"
+    }
+  },
+  "validation": {
+    "zeros100k_count": 100000,
+    "zeros100k_strictly_increasing": true,
+    "zeros100k_gamma1": "14.134725142",
+    "zeros100k_gamma1_matches_printed": true,
+    "zeros100hp_count": 100,
+    "zeros100hp_strictly_increasing": true,
+    "zeros100hp_gamma1_matches_known_prefix": true,
+    "crosscheck_first100_max_abs_diff": "4.991647738061867700103726067E-10",
+    "crosscheck_within_table_accuracy": true,
+    "block1e12_count": 10000,
+    "block1e12_strictly_increasing": true,
+    "block1e12_first_gamma": "267653395648.8475231278",
+    "block1e12_first_matches_header": true,
+    "all_passed": true
+  },
+  "canonical_table": {
+    "name": "zeros_canonical.csv",
+    "rows": 100000,
+    "sha256": "ab2d8514d17b76e067a43d411f76700a8016f3235551705f0c11db985e0abbc9"
+  }
+}
