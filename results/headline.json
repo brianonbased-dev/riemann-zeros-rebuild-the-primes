@@ -1,0 +1,26 @@
+{
+  "tier": "verification \u2014 mpmath, 50-digit working precision",
+  "rule": "headline = minimum digits across the published points at N=1000 (first-100,000 table inputs, 9-decimal values)",
+  "headline_digits": 5.633,
+  "headline_milli_digits": 5633,
+  "N": 1000,
+  "points_x": [
+    24.0,
+    60.0,
+    150.0,
+    399.0,
+    897.0,
+    1496.0,
+    1950.0
+  ],
+  "x_range": [
+    24.0,
+    1950.0
+  ],
+  "also_measured": {
+    "HP100_min_digits": 4.234,
+    "HP100_note": "N=100 with the high-precision table (1,023-decimal inputs): the input-precision ceiling is not what limits agreement; truncation is.",
+    "max_abs_sweep_minus_verification_at_STD1000": 2.842170943040401e-14,
+    "cross_tier_note": "float64 sweep and 50-digit verification evaluated the same truncated sums at the same points; the maximum absolute discrepancy is recorded here, not averaged away."
+  }
+}

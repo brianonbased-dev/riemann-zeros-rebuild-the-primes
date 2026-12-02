@@ -1,0 +1,90 @@
+composition "AntiReel" {
+  import { verdict } from "./agreement-check.hs"
+
+  // Data sources. Provenance objects: PROVENANCE.md pins every
+  // checksum quoted here; the tables are Odlyzko's, the primes are
+  // computed. The zeros enter as data with rho = 1/2 + i*gamma —
+  // Platt-Trudgian (2021) verified every zero up to height 3e12 lies
+  // on the line, which covers the first table's full range.
+
+  object "ZerosFirst100000" {
+    source: "Odlyzko tables (zeros1), first 100,000 zeros, within 3e-9"
+    file: "reference/data/zeros_first_100000.txt"
+    sha256: "3436c916a7878261ac183fd7b9448c9a4736b8bbccf1356874a6ce1788541632"
+    count: 100000
+  }
+
+  object "ZerosFirst100HighPrecision" {
+    source: "Odlyzko tables (zeros2), first 100 zeros, over 1000 decimal places"
+    file: "reference/data/zeros_first_100_high_precision.txt"
+    sha256: "0439d90a4c025d1ab3ed25f2241f27afeb6d01e651d95672267783b859ee170f"
+    count: 100
+    role: "ingest cross-check; verification-tier inputs at N = 100"
+  }
+
+  object "ZerosBlock1e12" {
+    source: "Odlyzko tables (zeros3), zeros 10^12+1 .. 10^12+10^4 as offsets"
+    file: "reference/data/zeros_block_1e12.txt"
+    sha256: "75a1f1a978d5e3eddd16518f661d41a95a40b33782389ba02ec4ed0ce0764807"
+    count: 10000
+    role: "fault input only (FS9 wrong-height); never reconstruction data"
+  }
+
+  object "PrimesSieve" {
+    method: "Sieve of Eratosthenes"
+    x_max: 2000
+    pi_2000: 303
+    prime_powers: 333
+  }
+
+  // The two computations and the comparison.
+
+  object "SideA" {
+    computes: "psi and psi1 counted from the primes (exact)"
+    code: "reference/pipeline.py"
+  }
+
+  object "SideBSweep" {
+    computes: "psi1 rebuilt from the zeros, float64 sweep tier, N = 10 .. 100000"
+    code: "reference/pipeline.py"
+    results: "results/convergence.csv"
+  }
+
+  object "SideBVerification" {
+    computes: "psi1 rebuilt from the zeros, mpmath at 50-digit precision; the headline tier"
+    code: "reference/verify_tier.py"
+    results: "results/headline.json"
+  }
+
+  object "FaultSuite" {
+    code: "fault-suite/fault_suite.py"
+    cases: 10
+    fired: 6
+    calibrated: 1
+    not_fired: 3
+    findings: "fault-suite/FS_FINDINGS.md"
+  }
+
+  object "ReceiptPlate" {
+    role: "the receipt layer: the shareable, checkable 2D plate"
+    file: "render/plate.png"
+    note: "the headline form is the immersive world, The Prime Staircase; that build is the next rung and is not in this package"
+  }
+
+  state {
+    headline_milli_digits: 5633
+    headline_tier: "verification"
+    verdict_code: 101
+  }
+
+  logic {
+    action apply_verdict() {
+      state.verdict_code = 101
+      emit "verdict_applied"
+    }
+
+    on_start {
+      apply_verdict()
+    }
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "sides_module": "sides_stub",
+  "honest_stages_milli_digits": {
+    "10": 2735,
+    "100": 2735,
+    "1000": 2735,
+    "10000": 2735,
+    "100000": 2735
+  },
+  "thresholds_milli_digits": {
+    "10": 1500,
+    "100": 2500,
+    "1000": 3500,
+    "10000": 4000,
+    "100000": 4500
+  },
+  "cases": {
+    "FS1": {
+      "spec": "corrupt one zero (coarse): gamma_100 += 0.5",
+      "measured": "stage-1000 milli-digits 2735 -> 2735 (degradation 0)",
+      "fired": false,
+      "expectation": "degradation >= 500 milli-digits and stage 1000 below threshold"
+    },
+    "FS2": {
+      "spec": "corrupt one zero (fine): gamma_100 += 1e-6",
+      "measured": "stage-1000 milli-digits 2735 -> 2735 (sensitivity 0 milli-digits per 1e-6)",
+      "fired": true,
+      "expectation": "none \u2014 sensitivity is reported either way"
+    },
+    "FS3": {
+      "spec": "dropped zeros: claim N=1000, supply 100",
+      "measured": "supplied-100 run measures 2735 milli-digits; honest 100 stage 2735, honest 1000 stage 2735",
+      "fired": true,
+      "expectation": "within 350 milli-digits of the measured 100-zero stage and below the 1000 threshold"
+    },
+    "FS4": {
+      "spec": "unpaired zero: gamma_50 replaced by a duplicate of gamma_49",
+      "measured": "validation refused: zeros not strictly increasing at 141.123707404 -> 141.123707404 (duplicated or unpaired entry: pairs or nothing)",
+      "fired": true,
+      "expectation": "ingest validation refuses (pairs or nothing)"
+    },
+    "FS5": {
+      "spec": "wrong constant: -log(2pi) term dropped",
+      "measured": "stage-1000 milli-digits 2735 -> 999999",
+      "fired": false,
+      "expectation": "agreement collapses below the stage-1000 threshold"
+    },
+    "FS6": {
+      "spec": "sign flip: +sum instead of -sum",
+      "measured": "stage-10 milli-digits 2735 -> 2735",
+      "fired": false,
+      "expectation": "catastrophic divergence: stage 10 below threshold"
+    },
+    "FS7": {
+      "spec": "primes-side fault: theta for psi (prime powers k>=2 unweighted)",
+      "measured": "inset max|err| honest 1.8379 vs theta 1.8379; psi1 grid under theta measures 2735 milli-digits (honest 2735)",
+      "fired": false,
+      "expectation": "inset check catches it: theta inset error > 1.0 and >= 0.5 above the honest inset error"
+    },
+    "FS8": {
+      "spec": "precision fault: float32 sweep",
+      "measured": "stage-10000 milli-digits float64 2735 vs float32 2735",
+      "fired": false,
+      "expectation": "agreement ceiling visibly drops (>= 300 milli-digits); headline provenance stays the verification tier"
+    },
+    "FS9": {
+      "spec": "wrong-height zeros: 10^12-block offsets fed as the first zeros",
+      "measured": "stage-'1000' milli-digits 2735 (threshold 3500); ingest gamma_1 check refuses the block: True",
+      "fired": true,
+      "expectation": "reconstruction fails loudly and ingest refuses the wrong-height table"
+    },
+    "FS10": {
+      "spec": "silent-success trap: empty zero list, N claimed = 100,000",
+      "measured": "agreement() refused: True; loader validation refused: True; no digits produced",
+      "fired": true,
+      "expectation": "pipeline refuses at both layers; never renders the x-line alone as convergence"
+    }
+  },
+  "verdict": {
+    "pass": false,
+    "reason": "stage 1000: agreement 2735 milli-digits below threshold 3500"
+  }
+}
