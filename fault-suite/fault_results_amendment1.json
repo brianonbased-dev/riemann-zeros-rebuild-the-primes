@@ -1,0 +1,83 @@
+{
+  "sides_module": "pipeline",
+  "honest_stages_milli_digits": {
+    "10": 3856,
+    "100": 4590,
+    "1000": 5692,
+    "10000": 6997,
+    "100000": 8855
+  },
+  "thresholds_milli_digits": {
+    "10": 1500,
+    "100": 2500,
+    "1000": 3500,
+    "10000": 4000,
+    "100000": 4500
+  },
+  "cases": {
+    "FS1": {
+      "spec": "corrupt one zero (coarse): gamma_100 += 0.5",
+      "measured": "stage-1000 milli-digits 5692 -> 5388 (degradation 304)",
+      "fired": true,
+      "expectation": "Amendment 1 envelope: corrupted stage-1000 value deviates from the measured stage value by more than \u00b1150 milli-digits"
+    },
+    "FS2": {
+      "spec": "corrupt one zero (fine): gamma_100 += 1e-6",
+      "measured": "stage-1000 milli-digits 5692 -> 5692 (sensitivity 0 milli-digits per 1e-6)",
+      "fired": true,
+      "expectation": "none \u2014 sensitivity is reported either way"
+    },
+    "FS3": {
+      "spec": "dropped zeros: claim N=1000, supply 100",
+      "measured": "supplied-100 run measures 4590 milli-digits; honest 100 stage 4590, honest 1000 stage 5692",
+      "fired": true,
+      "expectation": "within the \u00b1150 envelope of the measured 100-zero stage and >= 150 short of the claimed 1000 stage (the spec's envelope check, tolerance set by Amendment 1)"
+    },
+    "FS4": {
+      "spec": "unpaired zero: gamma_50 replaced by a duplicate of gamma_49",
+      "measured": "validation refused: zeros not strictly increasing at 141.123707404 -> 141.123707404 (duplicated or unpaired entry: pairs or nothing)",
+      "fired": true,
+      "expectation": "ingest validation refuses (pairs or nothing)"
+    },
+    "FS5": {
+      "spec": "wrong constant: -log(2pi) term dropped",
+      "measured": "stage-1000 milli-digits 5692 -> 2735",
+      "fired": true,
+      "expectation": "agreement collapses below the stage-1000 threshold or outside the Amendment 1 envelope"
+    },
+    "FS6": {
+      "spec": "sign flip: +sum instead of -sum",
+      "measured": "stage-10 milli-digits 3856 -> 2913",
+      "fired": true,
+      "expectation": "Amendment 1 envelope: sign flip moves stage-10 agreement more than \u00b1150 milli-digits from the measured stage value (the spec's 'catastrophic divergence' does not occur \u2014 the flip roughly doubles the truncation error; the deviation is what the envelope sees)"
+    },
+    "FS7": {
+      "spec": "primes-side fault: theta for psi (prime powers k>=2 unweighted)",
+      "measured": "inset max|err| honest 0.5331 vs theta 54.0793; psi1 grid under theta measures 1421 milli-digits (honest 6997)",
+      "fired": true,
+      "expectation": "inset check catches it: theta inset error > 1.0 and >= 0.5 above the honest inset error"
+    },
+    "FS8": {
+      "spec": "precision fault: float32 sweep",
+      "measured": "stage-10000 milli-digits float64 6997 vs float32 6949 (drop 48, inside the \u00b1150 envelope); headline provenance is the verification tier: True (results/headline.json)",
+      "fired": true,
+      "expectation": "the package never quotes the float32 figure as the headline: results/headline.json is the verification tier's and contains no float32 sweep figure (Joseph's FS8 ruling, 2026-12-01); the milli-digit drop is reported as measured sensitivity"
+    },
+    "FS9": {
+      "spec": "wrong-height zeros: 10^12-block offsets fed as the first zeros",
+      "measured": "stage-'1000' milli-digits 1901 (threshold 3500); ingest gamma_1 check refuses the block: True",
+      "fired": true,
+      "expectation": "reconstruction fails loudly (below the stage-1000 threshold or outside the Amendment 1 envelope) and ingest refuses the wrong-height table"
+    },
+    "FS10": {
+      "spec": "silent-success trap: empty zero list, N claimed = 100,000",
+      "measured": "agreement() refused: True; loader validation refused: True; no digits produced",
+      "fired": true,
+      "expectation": "pipeline refuses at both layers; never renders the x-line alone as convergence"
+    }
+  },
+  "verdict": {
+    "pass": true,
+    "reason": "PASS"
+  }
+}

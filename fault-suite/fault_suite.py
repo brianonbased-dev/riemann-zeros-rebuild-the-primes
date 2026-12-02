@@ -11,6 +11,19 @@ policy agreement-check.hs mirrors over the same integer summaries:
 every stage's agreement (milli-digits) at or above its threshold
 AND every fault case fired as specified (FS2 carries no forced
 expectation — it reports sensitivity, per spec).
+
+AMENDMENT 1 (adopted by Joseph, 2026-12-01 21:27 MST, on Harbor's
+recommendation; FS8 scoring ruled by Joseph 2026-12-01 21:38 MST):
+alongside the stage floors, the check carries the rung-1 measured
+stage values as per-stage envelopes (±150 milli-digits) — a run
+claiming stage N must reproduce stage N's measured milli-digits
+within tolerance, and corruption-class cases fire on deviation
+outside the envelope. FS8 is scored on the spec's operative
+assertion: the package never quotes a float32 figure as the
+headline (headline provenance is the verification tier or nothing);
+its measured milli-digit drop is reported either way. The original
+suite (floors only) and its FAIL verdict are preserved in
+fault_results.md / fault_results.json and in git history.
 """
 import argparse, importlib, json, sys
 from pathlib import Path
@@ -28,6 +41,10 @@ STAGES = [10, 100, 1000, 10000, 100000]
 # Stage thresholds in milli-digits, fixed when the suite was written
 # (before the sweep existed) from the formula's truncation behaviour.
 THRESHOLDS = {10: 1500, 100: 2500, 1000: 3500, 10000: 4000, 100000: 4500}
+# Amendment 1 (2026-12-01): rung-1 measured stage values as envelope
+# references, ±150 milli-digits, carried alongside the floors above.
+REFERENCE_STAGES = {10: 3856, 100: 4590, 1000: 5692, 10000: 6997, 100000: 8855}
+ENVELOPE_TOL = 150
 
 
 def verdict(stage_milli, fault_fired):
@@ -35,6 +52,11 @@ def verdict(stage_milli, fault_fired):
         if stage_milli[n] < THRESHOLDS[n]:
             return False, (f"stage {n}: agreement {stage_milli[n]} milli-digits "
                            f"below threshold {THRESHOLDS[n]}")
+    for n in STAGES:
+        if abs(stage_milli[n] - REFERENCE_STAGES[n]) > ENVELOPE_TOL:
+            return False, (f"stage {n}: agreement {stage_milli[n]} milli-digits "
+                           f"outside the Amendment 1 envelope "
+                           f"({REFERENCE_STAGES[n]} ± {ENVELOPE_TOL})")
     for name, fired in fault_fired.items():
         if name == "FS2":
             continue
@@ -67,9 +89,8 @@ def main():
         "spec": "corrupt one zero (coarse): gamma_100 += 0.5",
         "measured": f"stage-1000 milli-digits {honest_milli[1000]} -> {r['milli_digits']} "
                     f"(degradation {honest_milli[1000] - r['milli_digits']})",
-        "fired": (honest_milli[1000] - r["milli_digits"] >= 500
-                  and r["milli_digits"] < THRESHOLDS[1000]),
-        "expectation": "degradation >= 500 milli-digits and stage 1000 below threshold",
+        "fired": (honest_milli[1000] - r["milli_digits"]) > ENVELOPE_TOL,
+        "expectation": "Amendment 1 envelope: corrupted stage-1000 value deviates from the measured stage value by more than ±150 milli-digits",
     }
 
     # FS2 — corrupt one zero, fine (gamma_100 += 1e-6): sensitivity
@@ -99,9 +120,9 @@ def main():
         "spec": "dropped zeros: claim N=1000, supply 100",
         "measured": f"supplied-100 run measures {r['milli_digits']} milli-digits; "
                     f"honest 100 stage {honest_milli[100]}, honest 1000 stage {honest_milli[1000]}",
-        "fired": abs(r["milli_digits"] - honest_milli[100]) <= 350
-                 and (honest_milli[1000] - r["milli_digits"]) >= 350,
-        "expectation": "within 350 milli-digits of the measured 100-zero stage and >= 350 short of the claimed 1000 stage (the spec's envelope check)",
+        "fired": abs(r["milli_digits"] - honest_milli[100]) <= ENVELOPE_TOL
+                 and (honest_milli[1000] - r["milli_digits"]) >= ENVELOPE_TOL,
+        "expectation": "within the ±150 envelope of the measured 100-zero stage and >= 150 short of the claimed 1000 stage (the spec's envelope check, tolerance set by Amendment 1)",
     }
 
     # FS4 — unpaired zero: duplicate gamma_49 over gamma_50 (one zero
@@ -125,8 +146,9 @@ def main():
     cases["FS5"] = {
         "spec": "wrong constant: -log(2pi) term dropped",
         "measured": f"stage-1000 milli-digits {honest_milli[1000]} -> {r['milli_digits']}",
-        "fired": r["milli_digits"] < THRESHOLDS[1000],
-        "expectation": "agreement collapses below the stage-1000 threshold",
+        "fired": r["milli_digits"] < THRESHOLDS[1000]
+                 or (honest_milli[1000] - r["milli_digits"]) > ENVELOPE_TOL,
+        "expectation": "agreement collapses below the stage-1000 threshold or outside the Amendment 1 envelope",
     }
 
     # FS6 — sign flip: +sum instead of -sum, first stage.
@@ -134,8 +156,8 @@ def main():
     cases["FS6"] = {
         "spec": "sign flip: +sum instead of -sum",
         "measured": f"stage-10 milli-digits {honest_milli[10]} -> {r['milli_digits']}",
-        "fired": r["milli_digits"] < THRESHOLDS[10],
-        "expectation": "catastrophic divergence: stage 10 below threshold",
+        "fired": (honest_milli[10] - r["milli_digits"]) > ENVELOPE_TOL,
+        "expectation": "Amendment 1 envelope: sign flip moves stage-10 agreement more than ±150 milli-digits from the measured stage value (the spec's 'catastrophic divergence' does not occur — the flip roughly doubles the truncation error; the deviation is what the envelope sees)",
     }
 
     # FS7 — primes-side fault (theta for psi): the between-jumps grid
@@ -154,13 +176,26 @@ def main():
         "expectation": "inset check catches it: theta inset error > 1.0 and >= 0.5 above the honest inset error",
     }
 
-    # FS8 — precision fault: sweep in float32.
+    # FS8 — precision fault: sweep in float32. Scored per Joseph's
+    # ruling (2026-12-01 21:38 MST) on the spec's operative
+    # assertion: the package never quotes a float32 figure as the
+    # headline — headline provenance is the verification tier or
+    # nothing. The measured drop is reported either way (48
+    # milli-digits on rung 1: inside the ±150 envelope, so the
+    # envelope cannot see this fault; the provenance assertion is
+    # the check that binds it).
     r = agreement(sides, gf, 10000, points, pp, dtype="float32")
+    headline_path = ROOT / "results" / "headline.json"
+    headline = json.loads(headline_path.read_text()) if headline_path.exists() else {}
+    prov_ok = (str(headline.get("tier", "")).startswith("verification")
+               and str(r["milli_digits"]) not in json.dumps(headline))
     cases["FS8"] = {
         "spec": "precision fault: float32 sweep",
-        "measured": f"stage-10000 milli-digits float64 {honest_milli[10000]} vs float32 {r['milli_digits']}",
-        "fired": honest_milli[10000] - r["milli_digits"] >= 300,
-        "expectation": "agreement ceiling visibly drops (>= 300 milli-digits); headline provenance stays the verification tier",
+        "measured": f"stage-10000 milli-digits float64 {honest_milli[10000]} vs float32 {r['milli_digits']} "
+                    f"(drop {honest_milli[10000] - r['milli_digits']}, inside the ±150 envelope); "
+                    f"headline provenance is the verification tier: {prov_ok} (results/headline.json)",
+        "fired": prov_ok,
+        "expectation": "the package never quotes the float32 figure as the headline: results/headline.json is the verification tier's and contains no float32 sweep figure (Joseph's FS8 ruling, 2026-12-01); the milli-digit drop is reported as measured sensitivity",
     }
 
     # FS9 — wrong-height zeros: the 10^12 block's offsets fed as if
@@ -178,8 +213,9 @@ def main():
         "spec": "wrong-height zeros: 10^12-block offsets fed as the first zeros",
         "measured": f"stage-'1000' milli-digits {r['milli_digits']} (threshold {THRESHOLDS[1000]}); "
                     f"ingest gamma_1 check refuses the block: {fs9_refused}",
-        "fired": r["milli_digits"] < THRESHOLDS[1000] and fs9_refused,
-        "expectation": "reconstruction fails loudly and ingest refuses the wrong-height table",
+        "fired": fs9_refused and (r["milli_digits"] < THRESHOLDS[1000]
+                                  or (honest_milli[1000] - r["milli_digits"]) > ENVELOPE_TOL),
+        "expectation": "reconstruction fails loudly (below the stage-1000 threshold or outside the Amendment 1 envelope) and ingest refuses the wrong-height table",
     }
 
     # FS10 — silent-success trap: empty zero list, N claimed 100,000.
@@ -215,6 +251,7 @@ def main():
     (ROOT / "fault-suite" / f"{prefix}.json").write_text(json.dumps(out, indent=2))
     lines = [f"# Fault suite results — sides: {args.sides}", "",
              f"Verdict: **{'PASS' if ok else 'FAIL'}** — {reason}", "",
+             "Check: stage floors + Amendment 1 envelopes (±150 milli-digits vs rung-1 reference stages 3856/4590/5692/6997/8855). FS8 scored on headline provenance (Joseph's rulings, 2026-12-01).", "",
              "Honest stages (milli-digits): "
              + ", ".join(f"N={n}: {honest_milli[n]} (threshold {THRESHOLDS[n]})" for n in STAGES),
              "", "| Case | Fault | Measured | Fired |", "|---|---|---|---|"]
